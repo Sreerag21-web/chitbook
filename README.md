@@ -88,6 +88,9 @@ Firewall if it does not load.
 
 **Option C — Android APK (no internet needed after install)**
 
+A ready-to-install APK is attached to the
+[latest release](https://github.com/Sreerag21-web/chitbook/releases/latest).
+
 The app is wrapped with Capacitor, so the same code runs as a real Android app
 with local storage and no browser address bar.
 
