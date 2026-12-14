@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   auctionDate,
   auctionMath,
+  bidMonthsOf,
   eligibleMembers,
   emiFor,
   firstBidMonth,
+  isDonationMonth,
   memberSummary,
   nextMonthIndex,
   pickLuckyDraw,
@@ -208,5 +210,49 @@ describe('temple donation fund', () => {
 
   it('creates no donation for a standard fund', () => {
     expect(templeDonationAmount(baseFund, 12)).toBe(0)
+  })
+})
+
+describe('temple fund with a later donation month', () => {
+  const lateDonation: Fund = {
+    ...baseFund,
+    fundType: 'temple',
+    tenureMonths: 13,
+    donationMonths: 1,
+    donationMonth: 2,
+    bidMonths: 12,
+    emi: emiFor(500000, 12),
+  }
+
+  it('bids in month 1 because month 2 is donated', () => {
+    expect(firstBidMonth(lateDonation)).toBe(1)
+    expect(nextMonthIndex(lateDonation, [])).toBe(1)
+  })
+
+  it('skips the donation month after month 1 is completed', () => {
+    const auctions: Auction[] = [
+      {
+        id: 'a1',
+        fundId: 'f1',
+        monthIndex: 1,
+        scheduledDate: '2026-01-10',
+        status: 'completed',
+        winnerMemberId: 'a',
+      },
+    ]
+    expect(nextMonthIndex(lateDonation, auctions)).toBe(3)
+  })
+
+  it('marks only the chosen month as the donation month', () => {
+    expect(isDonationMonth(lateDonation, 1)).toBe(false)
+    expect(isDonationMonth(lateDonation, 2)).toBe(true)
+    expect(isDonationMonth(lateDonation, 3)).toBe(false)
+  })
+
+  it('keeps 12 bidding months in a 13 month tenure', () => {
+    expect(bidMonthsOf(lateDonation)).toBe(12)
+    expect(templeDonationAmount(lateDonation, 12)).toBe(
+      round2(12 * 41666.67),
+    )
   })
 })

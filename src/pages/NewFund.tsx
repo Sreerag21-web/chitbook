@@ -34,6 +34,7 @@ export default function NewFund() {
   const [name, setName] = useState('')
   const [chitValue, setChitValue] = useState('500000')
   const [bidMonths, setBidMonths] = useState('12')
+  const [donationMonth, setDonationMonth] = useState('1')
   const [memberCount, setMemberCount] = useState('12')
   const [startDate, setStartDate] = useState(todayISO())
   const [biddingDay, setBiddingDay] = useState('10')
@@ -49,6 +50,10 @@ export default function NewFund() {
 
   const donationMonths = fundType === 'temple' ? 1 : 0
   const tenureMonths = num(bidMonths) + donationMonths
+  const donationAt = Math.min(
+    Math.max(1, num(donationMonth) || 1),
+    Math.max(1, tenureMonths),
+  )
   const emi = useMemo(
     () => emiFor(num(chitValue), num(bidMonths)),
     [chitValue, bidMonths],
@@ -66,6 +71,13 @@ export default function NewFund() {
     if (!name.trim()) return setError('Give the fund a name.')
     if (num(chitValue) <= 0) return setError('Chit value must be greater than 0.')
     if (num(bidMonths) < 2) return setError('Tenure must be at least 2 months.')
+    if (fundType === 'temple') {
+      const dm = num(donationMonth)
+      if (!Number.isInteger(dm) || dm < 1 || dm > tenureMonths)
+        return setError(
+          `Donation month must be between 1 and ${tenureMonths}.`,
+        )
+    }
     if (num(memberCount) < 2)
       return setError('There must be at least 2 members.')
     if (num(biddingDay) < 1 || num(biddingDay) > 31)
@@ -92,6 +104,7 @@ export default function NewFund() {
         chitValue: num(chitValue),
         tenureMonths,
         donationMonths,
+        donationMonth: fundType === 'temple' ? donationAt : 0,
         bidMonths: num(bidMonths),
         memberCount: num(memberCount),
         startDate,
@@ -151,7 +164,7 @@ export default function NewFund() {
               Temple donation
             </span>
             <span className="mt-0.5 block text-[11px] text-slate-500">
-              Month 1 goes to temple
+              One month goes to temple
             </span>
           </button>
         </div>
@@ -190,10 +203,25 @@ export default function NewFund() {
         </div>
 
         {fundType === 'temple' ? (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
-            Total tenure {tenureMonths} months: month 1 collection goes to the
-            temple, bidding runs from month 2 for {num(bidMonths)} months.
-          </p>
+          <>
+            <Field
+              label="Temple donation month"
+              hint={`Between 1 and ${tenureMonths}`}
+            >
+              <input
+                className="input"
+                inputMode="numeric"
+                value={donationMonth}
+                onChange={(e) => setDonationMonth(e.target.value)}
+                placeholder="1"
+              />
+            </Field>
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+              Total tenure {tenureMonths} months. The month {donationAt}{' '}
+              collection goes to the temple; the other {num(bidMonths)} months
+              run bidding. Change this any time before creating the fund.
+            </p>
+          </>
         ) : null}
 
         <div className="grid grid-cols-2 gap-3">
@@ -237,7 +265,7 @@ export default function NewFund() {
           </div>
           {fundType === 'temple' ? (
             <div className="mt-2 flex items-center justify-between border-t border-brand-200/70 pt-2 text-xs text-brand-900">
-              <span>Temple donation (month 1)</span>
+              <span>Temple donation (month {donationAt})</span>
               <span className="font-bold">{inrExact(pool)}</span>
             </div>
           ) : null}

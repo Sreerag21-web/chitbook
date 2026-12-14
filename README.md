@@ -10,10 +10,10 @@ download PDF reports. No login, no server, no subscription.
   bidding day, minimum bid, commission and lucky-draw rule.
 - **Two fund types** —
   - **Standard chit**: bidding every month for the whole tenure.
-  - **Temple donation chit**: one extra donation month at the start. The entire
-    first-month collection goes to the temple, and bidding runs from month 2.
-    EMI is still `chit value ÷ bidding months`, so members pay the same EMI in
-    the donation month as in every bidding month.
+  - **Temple donation chit**: one donation month, chosen when you create the
+    fund (month 1, month 2, or any month). That month's entire collection goes
+    to the temple and nobody bids; the other months run bidding. EMI is still
+    `chit value ÷ bidding months`.
 - **Members** — name, phone, organizer flag. Organizer can also be a member.
 - **Monthly bidding** — enter every bid, highest bid wins, payout is calculated
   automatically and the full bid history is kept.
@@ -48,10 +48,10 @@ Example: ₹5,00,000 chit, 12 months, 12 members, EMI ₹41,666.67. Month 1 bid
 organizer keeps ₹40,000, and the winner pays months 2–12.
 
 Temple example: ₹5,00,000 chit, 12 bidding months + 1 donation month, 12
-members, EMI ₹41,666.67. Month 1 collects ₹5,00,000.04 and all of it goes to
-the temple (no bidding, no payout). Month 2 bid ₹40,000 → payout ₹4,18,333.37,
-organizer keeps ₹40,000 as bid income. The temple amount is tracked separately
-and is never counted as organizer income.
+members, EMI ₹41,666.67. If the donation month is set to 2: month 1 bids
+normally, month 2 collects ₹5,00,000.04 and all of it goes to the temple (no
+bidding, no payout), and bidding resumes in month 3. The temple amount is
+tracked separately and is never counted as organizer income.
 
 > Chit funds are regulated in India under the Chit Funds Act, 1982. This app is a
 > record-keeping tool only — it does not collect, hold or transfer money. The

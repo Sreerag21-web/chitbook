@@ -1,4 +1,4 @@
-import { auctionDate, auctionMath, emiFor, uid } from '../domain/chit'
+import { auctionDate, auctionMath, bidMonthsOf, emiFor, uid } from '../domain/chit'
 import type {
   Auction,
   Bid,
@@ -22,6 +22,7 @@ export interface NewFundInput {
   chitValue: number
   tenureMonths: number
   donationMonths: number
+  donationMonth: number
   bidMonths: number
   memberCount: number
   startDate: string
@@ -41,6 +42,7 @@ export async function createFund(input: NewFundInput): Promise<Fund> {
     chitValue: input.chitValue,
     tenureMonths: input.tenureMonths,
     donationMonths: input.donationMonths,
+    donationMonth: input.donationMonth,
     bidMonths: input.bidMonths,
     memberCount: input.memberCount,
     emi: emiFor(input.chitValue, input.bidMonths),
@@ -195,7 +197,12 @@ export async function completeAuction(input: AuctionInput): Promise<Auction> {
         createdAt: new Date().toISOString(),
       }))
     if (rows.length) await db.bids.bulkAdd(rows)
-    if (monthIndex >= fund.tenureMonths) {
+    const completed = await db.auctions
+      .where('fundId')
+      .equals(fund.id)
+      .filter((a) => a.status === 'completed')
+      .count()
+    if (completed >= bidMonthsOf(fund)) {
       await db.funds.update(fund.id, { status: 'completed' })
     }
   })

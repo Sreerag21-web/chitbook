@@ -1,9 +1,11 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import {
+  bidMonthsOf,
   completedAuctions,
-  donationMonthsOf,
+  donationMonthOf,
   emiFor,
+  isDonationMonth,
   memberSummary,
   monthCellStatus,
   organizerEarnings,
@@ -138,7 +140,7 @@ export function pdfFundSummary({ fund, members, auctions, payments }: ReportData
   const activeCount = members.filter((m) => m.active).length
   const donationExpected = templeDonationAmount(fund, activeCount)
   const donation = payments
-    .filter((p) => p.monthIndex <= donationMonthsOf(fund))
+    .filter((p) => p.monthIndex === donationMonthOf(fund))
     .reduce((s, p) => s + p.amount, 0)
 
   let y = detailsTable(doc, 52, [
@@ -146,8 +148,14 @@ export function pdfFundSummary({ fund, members, auctions, payments }: ReportData
     ['Chit value', money(fund.chitValue)],
     ['Monthly EMI', money(fund.emi)],
     ['Tenure', `${fund.tenureMonths} months`],
-    ['Bidding months', `${fund.bidMonths ?? fund.tenureMonths - donationMonthsOf(fund)}`],
-    ['Temple donation', fund.fundType === 'temple' ? money(donationExpected) : 'None'],    ['Members', `${members.filter((m) => m.active).length} of ${fund.memberCount}`],
+    ['Bidding months', `${bidMonthsOf(fund)}`],
+    [
+      'Temple donation',
+      fund.fundType === 'temple'
+        ? `Month ${donationMonthOf(fund)} · ${money(donationExpected)}`
+        : 'None',
+    ],
+    ['Members', `${members.filter((m) => m.active).length} of ${fund.memberCount}`],
     ['Start date', prettyDate(fund.startDate)],
     ['Bidding day', `Day ${fund.biddingDay} of every month`],
     ['Minimum bid', money(fund.minBid)],
@@ -233,13 +241,13 @@ export function pdfMonthlyStatement(
     (p) => p.fundId === fund.id && p.monthIndex === monthIndex,
   )
 
-  const isDonationMonth = monthIndex <= donationMonthsOf(fund)
+  const donationMonth = isDonationMonth(fund, monthIndex)
   const activeCount = members.filter((m) => m.active).length
   const detailRows: Array<[string, string]> = [
     ['Month', `${monthIndex} of ${fund.tenureMonths}`],
     ['Bidding date', prettyDate(auction?.scheduledDate)],
   ]
-  if (isDonationMonth) {
+  if (donationMonth) {
     detailRows.push(['Status', 'Temple donation month'])
     detailRows.push([
       'Temple donation',
@@ -301,7 +309,7 @@ export function pdfMonthlyStatement(
   doc.text(`Expected: ${money(fund.emi * members.filter((m) => m.active).length)}`, 196, y, {
     align: 'right',
   })
-  if (isDonationMonth) {
+  if (donationMonth) {
     doc.setFontSize(9)
     doc.setTextColor(180, 120, 20)
     doc.text(
@@ -372,7 +380,7 @@ export function pdfOrganizerReport({
     doc.setFontSize(9)
     doc.setTextColor(180, 120, 20)
     doc.text(
-      `Temple donation (not your income): ${money(
+      `Temple donation month ${donationMonthOf(fund)} (not your income): ${money(
         templeDonationAmount(fund, activeCount),
       )}`,
       14,

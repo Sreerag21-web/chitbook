@@ -21,7 +21,8 @@ import {
   auctionMath,
   bidMonthsOf,
   completedAuctions,
-  donationMonthsOf,
+  donationMonthOf,
+  isDonationMonth,
   fundCollected,
   memberSummary,
   monthCellStatus,
@@ -104,8 +105,9 @@ export default function FundDetail() {
   const bidMonthCount = bidMonthsOf(fund)
   const progress = (done.length / bidMonthCount) * 100
   const donation = templeDonationAmount(fund, active.length)
+  const donationAt = donationMonthOf(fund)
   const donationCollected = payments
-    .filter((p) => p.monthIndex <= donationMonthsOf(fund))
+    .filter((p) => p.monthIndex === donationAt)
     .reduce((s, p) => s + p.amount, 0)
   const reportData = { fund, members: sortMembers(members), auctions, payments }
   const selectedMonth = month ?? nextPending ?? 1
@@ -216,14 +218,14 @@ export default function FundDetail() {
           {donation > 0 ? (
             <div className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-100">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">
-                Temple donation · month 1
+                Temple donation · month {donationAt}
               </p>
               <p className="mt-0.5 text-lg font-black text-amber-800">
                 {inrExact(donation)}
               </p>
               <p className="text-[11px] text-amber-700">
-                The full first-month collection goes to the temple. Bidding
-                starts in month 2.
+                The full month {donationAt} collection goes to the temple. No
+                bidding happens that month.
               </p>
             </div>
           ) : null}
@@ -308,7 +310,7 @@ export default function FundDetail() {
             <Info size={14} className="mt-0.5 shrink-0 text-brand-700" />
             <span>
               {fund.fundType === 'temple'
-                ? 'Month 1 collection is donated to the temple; bidding starts month 2. '
+                ? `Month ${donationAt} collection is donated to the temple; no bidding that month. `
                 : ''}
               The winning bid is your income. Winner payout = pool − commission −
               bid.{' '}
@@ -414,7 +416,7 @@ export default function FundDetail() {
       {tab === 'auctions' ? (
         <div className="space-y-2">
           {Array.from({ length: fund.tenureMonths }, (_, i) => i + 1).map((m) => {
-            if (m <= donationMonthsOf(fund)) {
+            if (isDonationMonth(fund, m)) {
               return (
                 <div key={m} className="card p-3">
                   <div className="flex items-center justify-between gap-2">
@@ -545,7 +547,7 @@ export default function FundDetail() {
             </div>
           ) : null}
 
-          {selectedMonth <= donationMonthsOf(fund) ? (
+          {isDonationMonth(fund, selectedMonth) ? (
             <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 ring-1 ring-amber-100">
               Donation month: the full collection goes to the temple. Mark each
               member paid as they contribute.

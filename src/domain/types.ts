@@ -12,10 +12,12 @@ export interface Fund {
   name: string
   fundType?: FundType
   chitValue: number
-  /** Total months the fund runs, including any donation months. */
+  /** Total months the fund runs, including the donation month. */
   tenureMonths: number
-  /** Months where the collection is donated and nobody bids. */
+  /** Number of donation months (1 for a temple fund). */
   donationMonths?: number
+  /** Which month (1-based) is donated to the temple. Defaults to 1. */
+  donationMonth?: number
   /** Months available for bidding (tenure minus donation months). */
   bidMonths?: number
   memberCount: number

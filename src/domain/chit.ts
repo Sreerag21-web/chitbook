@@ -24,6 +24,25 @@ export function donationMonthsOf(
   return Math.max(0, fund.donationMonths ?? 0)
 }
 
+/**
+ * The 1-based month whose collection goes to the temple, or null for a
+ * standard fund. Older temple funds default to month 1.
+ */
+export function donationMonthOf(
+  fund: Pick<Fund, 'donationMonth' | 'fundType' | 'tenureMonths'>,
+): number | null {
+  if (fund.fundType !== 'temple') return null
+  const last = Math.max(1, fund.tenureMonths)
+  return Math.min(Math.max(1, fund.donationMonth ?? 1), last)
+}
+
+export function isDonationMonth(
+  fund: Pick<Fund, 'donationMonth' | 'fundType' | 'tenureMonths'>,
+  monthIndex: number,
+): boolean {
+  return donationMonthOf(fund) === monthIndex
+}
+
 export function bidMonthsOf(
   fund: Pick<Fund, 'bidMonths' | 'tenureMonths' | 'donationMonths' | 'fundType'>,
 ): number {
@@ -31,19 +50,19 @@ export function bidMonthsOf(
   return Math.max(1, fund.tenureMonths - donationMonthsOf(fund))
 }
 
-/** First month where bidding can happen (2 for a temple fund). */
+/** First month where bidding can happen. */
 export function firstBidMonth(
-  fund: Pick<Fund, 'donationMonths' | 'fundType'>,
+  fund: Pick<Fund, 'donationMonth' | 'donationMonths' | 'fundType' | 'tenureMonths'>,
 ): number {
-  return donationMonthsOf(fund) + 1
+  return donationMonthOf(fund) === 1 ? 2 : 1
 }
 
-/** Month-1 collection handed to the temple. */
+/** Collection handed to the temple in the donation month. */
 export function templeDonationAmount(
-  fund: Pick<Fund, 'memberCount' | 'emi' | 'donationMonths' | 'fundType'>,
+  fund: Pick<Fund, 'memberCount' | 'emi' | 'fundType'>,
   memberCount: number = fund.memberCount,
 ): number {
-  if (donationMonthsOf(fund) === 0) return 0
+  if (fund.fundType !== 'temple') return 0
   return round2(memberCount * fund.emi)
 }
 
@@ -131,7 +150,8 @@ export function completedAuctions(auctions: Auction[]): Auction[] {
 
 export function nextMonthIndex(fund: Fund, auctions: Auction[]): number {
   const done = new Set(completedAuctions(auctions).map((a) => a.monthIndex))
-  for (let m = firstBidMonth(fund); m <= fund.tenureMonths; m += 1) {
+  for (let m = 1; m <= fund.tenureMonths; m += 1) {
+    if (isDonationMonth(fund, m)) continue
     if (!done.has(m)) return m
   }
   return fund.tenureMonths + 1
